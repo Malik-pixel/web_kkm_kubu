@@ -13,7 +13,7 @@ export function HeroSection({ site, onExploreClick, onPoskoClick }: HeroSectionP
   return (
     <section
       id="beranda"
-      className="relative w-full scroll-mt-20 py-14 sm:py-20 lg:py-24"
+      className="relative w-full scroll-mt-20 pt-8 pb-14 sm:pt-10 sm:pb-20 lg:pt-12 lg:pb-24"
     >
       {/* Smooth left-side readability gradient that fades cleanly at the bottom edge */}
       <div

@@ -95,9 +95,25 @@ export default function App() {
   const handleNavigate = useCallback((id: string) => {
     setActiveSection(id);
     const target = document.getElementById(id);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!target) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+
+    if (id === 'beranda') {
+      window.scrollTo({ top: 0, behavior });
+      return;
     }
+
+    const headerEl = document.querySelector('header');
+    const headerHeight = headerEl ? headerEl.getBoundingClientRect().height : 64;
+    const extraOffset = 16;
+    const targetTop = Math.max(
+      0,
+      target.getBoundingClientRect().top + window.scrollY - headerHeight - extraOffset,
+    );
+
+    window.scrollTo({ top: targetTop, behavior });
   }, []);
 
   const handleSelectProgram = useCallback((program: ProgramKerja) => {

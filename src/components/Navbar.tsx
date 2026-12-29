@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Menu, Search, SlidersHorizontal, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { FilterCategory, NavItem, SiteConfig } from '../types/kkm';
@@ -35,8 +35,23 @@ export function Navbar({
     onNavigate(id);
   };
 
+  const handleMobileSearchClick = () => {
+    setMobileMenuOpen(false);
+    onSearchFocus();
+  };
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [mobileMenuOpen]);
+
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#16241C]/10 bg-[#F6F5F0]/88 backdrop-blur-md">
+    <>
+      <header className="sticky top-0 z-40 w-full border-b border-[#16241C]/10 bg-[#F6F5F0]/88 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Left: Brand + Nav links */}
         <div className="flex items-center gap-7 lg:gap-10">
@@ -132,7 +147,8 @@ export function Navbar({
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label="Buka menu navigasi"
+            aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+            aria-expanded={mobileMenuOpen}
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[#16241C]/12 bg-white text-[#4A5E52] shadow-xs transition hover:border-[#1E5631]/40 hover:bg-[#EAEFE9] hover:text-[#16241C] md:hidden"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -140,31 +156,29 @@ export function Navbar({
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer — positioned absolutely so opening/closing never shifts page layout or cancels scroll */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.22 }}
-            className="overflow-hidden border-t border-[#16241C]/10 bg-[#F6F5F0] md:hidden"
+          <motion.nav
+            aria-label="Navigasi seluler"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="absolute left-0 right-0 top-full z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-[#16241C]/12 bg-[#F6F5F0] shadow-lg md:hidden"
           >
             <div className="space-y-3 px-4 py-4">
-              <div className="relative">
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onFocus={() => {
-                    onSearchFocus();
-                    setMobileMenuOpen(false);
-                  }}
-                  onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Cari program atau UMKM..."
-                  className="h-10 w-full rounded-full border border-[#16241C]/12 bg-white pl-4 pr-10 text-sm text-[#16241C] placeholder:text-[#7A8E82] shadow-xs outline-none focus:border-[#1E5631]"
-                />
+              <button
+                type="button"
+                onClick={handleMobileSearchClick}
+                aria-label="Cari program, potensi, atau anggota"
+                className="relative flex h-10 w-full cursor-pointer touch-manipulation items-center rounded-full border border-[#16241C]/12 bg-white pl-4 pr-10 text-left text-sm shadow-xs transition active:border-[#1E5631]"
+              >
+                <span className={`truncate ${searchQuery ? 'text-[#16241C]' : 'text-[#7A8E82]'}`}>
+                  {searchQuery || 'Cari program atau UMKM...'}
+                </span>
                 <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A8E82]" />
-              </div>
+              </button>
 
               <div className="flex flex-col gap-1">
                 {navItems.map((item) => {
@@ -174,10 +188,10 @@ export function Navbar({
                       key={item.id}
                       type="button"
                       onClick={() => handleNavClick(item.id)}
-                      className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm transition ${
+                      className={`flex w-full cursor-pointer touch-manipulation items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm transition ${
                         isActive
                           ? 'bg-[#EAEFE9] font-semibold text-[#1E5631]'
-                          : 'font-medium text-[#4A5E52] hover:bg-white hover:text-[#16241C]'
+                          : 'font-medium text-[#4A5E52] hover:bg-white hover:text-[#16241C] active:bg-[#EAEFE9]'
                       }`}
                     >
                       <span>{item.label}</span>
@@ -187,9 +201,25 @@ export function Navbar({
                 })}
               </div>
             </div>
-          </motion.div>
+          </motion.nav>
         )}
       </AnimatePresence>
-    </header>
+      </header>
+
+      {/* Click-outside backdrop for mobile drawer */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+            className="fixed inset-x-0 bottom-0 top-16 z-30 bg-[#16241C]/20 backdrop-blur-[1px] md:hidden"
+          />
+        )}
+      </AnimatePresence>
+    </>
   );
 }
